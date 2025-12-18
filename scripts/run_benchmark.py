@@ -9,7 +9,6 @@ Runs the core tokenizer benchmark under controlled conditions:
 
 Outputs a CSV summary suitable for analysis and reporting.
 """
-
 import os
 from tokenizer_benchmark.models import load_causal_model
 from tokenizer_benchmark.datasets import load_datasets
@@ -60,7 +59,6 @@ def main():
     print("Summary:")
     print(summary)
     print(f"\nSaved:\n- {results_path}\n- {summary_path}")
-
 
 if __name__ == "__main__":
     main()

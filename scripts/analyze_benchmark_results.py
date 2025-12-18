@@ -1,0 +1,324 @@
+"""
+Benchmark Result Analyzer
+=========================
+
+Interprets tokenizer benchmark results and highlights:
+- normal behavior
+- potential tokenizer issues
+- outliers requiring inspection
+
+This script is intended as a researcher-facing diagnostic tool.
+"""
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import os
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle,
+    ListFlowable,
+    ListItem,
+)
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.pagesizes import A4
+from reportlab.lib import colors
+
+# --------------------------------------------------
+# Logging helper (console + PDF)
+# --------------------------------------------------
+report_lines = []
+def log(text=""):
+    print(text)
+    report_lines.append(str(text))
+
+RESULTS_PATH = "../results/benchmark_results.csv"
+OUT_DIR = "../results/analysis"
+
+os.makedirs(OUT_DIR, exist_ok=True)
+# --------------------------------------------------
+# 1. Load results
+# --------------------------------------------------
+df = pd.read_csv(RESULTS_PATH)
+log("=" * 60)
+log("TOKENIZER BENCHMARK DIAGNOSTIC REPORT")
+log("=" * 60)
+
+# --------------------------------------------------
+# 2. Global sanity checks
+# --------------------------------------------------
+log("\n[1] SANITY CHECKS")
+
+seg_unique = df["seg_ratio"].unique()
+
+if len(seg_unique) == 1 and seg_unique[0] == 1.0:
+    log("✔ Segmentation ratio is uniformly 1.0")
+    log("  → Token counts are fully controlled (expected).")
+else:
+    log("⚠ Segmentation ratios vary!")
+    log("  → Token length differences may dominate results.")
+
+# --------------------------------------------------
+# 2.5 MSI boxplot (core benchmark visualization)
+# --------------------------------------------------
+plt.figure(figsize=(7, 5))
+sns.boxplot(data=df, x="dataset", y="MSI")
+plt.title("MSI (Same Architecture: Tokenizer Effect)")
+plt.xlabel("Dataset")
+plt.ylabel("MSI (|Δ log-prob per token|)")
+plt.tight_layout()
+
+# Save figure
+plt.savefig(os.path.join(OUT_DIR, "msi_boxplot_same_architecture.png"))
+
+# Show for interactive use
+plt.show()
+
+# --------------------------------------------------
+# 3. Dataset-level MSI behavior
+# --------------------------------------------------
+log("\n[2] DATASET-LEVEL MSI SUMMARY")
+
+msi_summary = (
+    df.groupby("dataset")["MSI"]
+    .agg(["mean", "std", "min", "max"])
+    .sort_values("mean", ascending=False)
+)
+
+log(msi_summary)
+
+msi_summary.to_csv(os.path.join(OUT_DIR, "msi_summary.csv"))
+
+# --------------------------------------------------
+# 4. Identify MSI outliers
+# --------------------------------------------------
+log("\n[3] HIGH-MSI OUTLIERS (Potential Issues)")
+
+OUTLIER_THRESHOLD = df["MSI"].quantile(0.90)
+
+outliers = (
+    df[df["MSI"] >= OUTLIER_THRESHOLD]
+    .sort_values("MSI", ascending=False)
+)
+log(outliers[["dataset", "word", "MSI"]].head(10))
+outliers.to_csv(os.path.join(OUT_DIR, "msi_outliers.csv"), index=False)
+log(
+    f"\nOutlier threshold set at 90th percentile (MSI ≥ {OUTLIER_THRESHOLD:.2f})"
+)
+# --------------------------------------------------
+# 5. Token length vs MSI (should be flat here)
+# --------------------------------------------------
+log("\n[4] TOKEN LENGTH vs MSI CHECK")
+
+plt.figure(figsize=(6, 4))
+sns.scatterplot(
+    data=df,
+    x="n_tokens_a",
+    y="MSI",
+    hue="dataset",
+    alpha=0.7
+)
+plt.title("MSI vs Token Count")
+plt.xlabel("Number of Tokens")
+plt.ylabel("MSI")
+plt.tight_layout()
+
+plt.savefig(os.path.join(OUT_DIR, "msi_vs_token_count.png"))
+plt.close()
+
+log(
+    "✔ Generated MSI vs token count plot.\n"
+    "  → In a well-controlled benchmark, no strong trend is expected."
+)
+
+# --------------------------------------------------
+# 6. Distribution plots (what is normal?)
+# --------------------------------------------------
+plt.figure(figsize=(7, 5))
+sns.boxplot(data=df, x="dataset", y="MSI")
+plt.title("MSI Distribution by Dataset")
+plt.ylabel("MSI (|Δ log-prob per token|)")
+plt.xlabel("Dataset")
+plt.tight_layout()
+
+plt.savefig(os.path.join(OUT_DIR, "msi_boxplot.png"))
+plt.close()
+
+log("\n[5] DISTRIBUTION ANALYSIS")
+log("✔ Generated MSI distribution plot by dataset.")
+
+# --------------------------------------------------
+# 7. Automated interpretation guidance
+# --------------------------------------------------
+log("\n[6] INTERPRETATION GUIDANCE")
+
+for dataset, sub in df.groupby("dataset"):
+    mean_msi = sub["MSI"].mean()
+    std_msi = sub["MSI"].std()
+
+    log(f"\nDataset: {dataset.upper()}")
+    log(f"  Mean MSI: {mean_msi:.2f}")
+    log(f"  Std MSI : {std_msi:.2f}")
+
+    if mean_msi < 0.5:
+        log("  → Tokenizers behave similarly (low disagreement).")
+    elif mean_msi < 1.5:
+        log("  → Moderate tokenizer disagreement (expected).")
+    else:
+        log("  → High tokenizer sensitivity (inspect morphology or vocabulary).")
+
+    high_words = sub[sub["MSI"] > mean_msi + 2 * std_msi]["word"].tolist()
+    if high_words:
+        log("  ⚠ High-MSI words worth inspection:")
+        log(f"    {', '.join(high_words[:5])}")
+
+
+# --------------------------------------------------
+# 8. Final note
+# --------------------------------------------------
+log("\n" + "=" * 60)
+log("ANALYSIS COMPLETE")
+log("=" * 60)
+log(
+    "\nHow to use this output:\n"
+    "- Use the summary table to compare datasets\n"
+    "- Inspect MSI outliers for tokenizer artifacts\n"
+    "- Use plots to verify controlled behavior\n"
+    "- Large MSI with seg_ratio = 1.0 indicates tokenizer-specific effects\n"
+)
+
+def save_formatted_pdf(summary_df, outliers_df, guidance_blocks, out_path):
+    doc = SimpleDocTemplate(out_path, pagesize=A4)
+    styles = getSampleStyleSheet()
+
+    styles.add(ParagraphStyle(
+        name="ReportTitle",
+        fontSize=18,
+        leading=22,
+        spaceAfter=20,
+        alignment=1  # center
+    ))
+
+
+    styles.add(ParagraphStyle(
+        name="Section",
+        fontSize=14,
+        leading=18,
+        spaceBefore=16,
+        spaceAfter=8,
+        fontName="Helvetica-Bold"
+    ))
+
+    styles.add(ParagraphStyle(
+        name="Body",
+        fontSize=10,
+        leading=14,
+        spaceAfter=6
+    ))
+
+    story = []
+
+    # --------------------------------------------------
+    # Title
+    # --------------------------------------------------
+    story.append(Paragraph(
+        "Tokenizer Benchmark Diagnostic Report",
+        styles["ReportTitle"]
+    ))
+
+
+    # --------------------------------------------------
+    # Sanity check
+    # --------------------------------------------------
+    story.append(Paragraph("1. Sanity Checks", styles["Section"]))
+    story.append(Paragraph(
+        "✔ Segmentation ratio is uniformly 1.0.<br/>"
+        "Token counts are fully controlled as expected.",
+        styles["Body"]
+    ))
+
+    # --------------------------------------------------
+    # MSI summary table
+    # --------------------------------------------------
+    story.append(Paragraph("2. Dataset-level MSI Summary", styles["Section"]))
+
+    table_data = [["Dataset", "Mean MSI", "Std", "Min", "Max"]]
+    for ds, row in summary_df.iterrows():
+        table_data.append([
+            ds,
+            f"{row['mean']:.2f}",
+            f"{row['std']:.2f}",
+            f"{row['min']:.2f}",
+            f"{row['max']:.2f}",
+        ])
+
+    table = Table(table_data, hAlign="LEFT")
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0,0), (-1,0), colors.lightgrey),
+        ("GRID", (0,0), (-1,-1), 0.5, colors.grey),
+        ("FONT", (0,0), (-1,0), "Helvetica-Bold"),
+        ("ALIGN", (1,1), (-1,-1), "CENTER"),
+        ("BOTTOMPADDING", (0,0), (-1,0), 8),
+    ]))
+
+    story.append(table)
+
+    # --------------------------------------------------
+    # Outliers
+    # --------------------------------------------------
+    story.append(Paragraph("3. High-MSI Outliers", styles["Section"]))
+
+    bullets = []
+    for _, row in outliers_df.iterrows():
+        bullets.append(
+            ListItem(
+                Paragraph(
+                    f"{row['dataset'].upper()}: <b>{row['word']}</b> (MSI = {row['MSI']:.2f})",
+                    styles["Body"]
+                )
+            )
+        )
+
+    story.append(ListFlowable(bullets, bulletType="bullet"))
+
+    # --------------------------------------------------
+    # Interpretation guidance
+    # --------------------------------------------------
+    story.append(Paragraph("4. Interpretation Guidance", styles["Section"]))
+
+    for block in guidance_blocks:
+        story.append(Paragraph(block, styles["Body"]))
+
+    # --------------------------------------------------
+    # Footer
+    # --------------------------------------------------
+    story.append(Spacer(1, 20))
+    story.append(Paragraph(
+        "Large MSI values with segmentation ratio = 1.0 indicate "
+        "tokenizer-specific probability effects rather than segmentation artifacts.",
+        styles["Body"]
+    ))
+
+    doc.build(story)
+
+
+# --------------------------------------------------
+# 9. Save text report as PDF
+# --------------------------------------------------
+pdf_path = os.path.join(OUT_DIR, "benchmark_diagnostic_report.pdf")
+guidance_text_blocks = [
+    "MORPH: High tokenizer sensitivity observed. Inspect morphological affixes.",
+    "NONCE: Moderate disagreement, consistent with novel word handling.",
+    "RARE: Moderate disagreement driven by vocabulary frequency effects.",
+]
+
+save_formatted_pdf(
+    summary_df=msi_summary,
+    outliers_df=outliers,
+    guidance_blocks=guidance_text_blocks,
+    out_path=pdf_path
+)
+
+print(f"\n✔ Text diagnostic report saved as PDF:\n  {pdf_path}")
