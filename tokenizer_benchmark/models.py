@@ -1,25 +1,21 @@
 from transformers import (
     AutoTokenizer,
     AutoModelForCausalLM,
-    AutoModelForMaskedLM,
-    AutoConfig,
+    AutoModelForMaskedLM
 )
 
 class ModelWrapper:
     def __init__(self, model_name):
         self.model_name = model_name
-        self.config = AutoConfig.from_pretrained(model_name)
 
-        arch = self.config.architectures[0]
-
-        if "CausalLM" in arch:
-            self.model_type = "causal"
+        # Try causal LM first (GPT-style, OPT, Neo, LLaMA, etc.)
+        try:
             self.model = AutoModelForCausalLM.from_pretrained(model_name)
-        elif "MaskedLM" in arch:
-            self.model_type = "masked"
+            self.model_type = "causal"
+        except Exception:
+            # Fall back to masked LM (BERT, XLM-R, etc.)
             self.model = AutoModelForMaskedLM.from_pretrained(model_name)
-        else:
-            raise ValueError(f"Unsupported model architecture: {arch}")
+            self.model_type = "masked"
 
         self.tok = AutoTokenizer.from_pretrained(model_name)
         self.model.eval()

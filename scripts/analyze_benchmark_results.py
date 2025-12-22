@@ -34,8 +34,8 @@ def log(text=""):
     print(text)
     report_lines.append(str(text))
 
-RESULTS_PATH = "../results/benchmark_results.csv"
-OUT_DIR = "../results/analysis"
+RESULTS_PATH = "../results/benchmark/benchmark_results.csv"
+OUT_DIR = "../results/benchmark"
 
 os.makedirs(OUT_DIR, exist_ok=True)
 # --------------------------------------------------
@@ -174,7 +174,6 @@ for dataset, sub in df.groupby("dataset"):
         log("  ⚠ High-MSI words worth inspection:")
         log(f"    {', '.join(high_words[:5])}")
 
-
 # --------------------------------------------------
 # 8. Final note
 # --------------------------------------------------
@@ -190,33 +189,39 @@ log(
 )
 
 def save_formatted_pdf(summary_df, outliers_df, guidance_blocks, out_path):
-    doc = SimpleDocTemplate(out_path, pagesize=A4)
+
     styles = getSampleStyleSheet()
 
-    styles.add(ParagraphStyle(
-        name="ReportTitle",
+    def ensure_style(name, **kwargs):
+        if name not in styles:
+            styles.add(ParagraphStyle(name=name, **kwargs))
+
+
+    doc = SimpleDocTemplate(out_path, pagesize=A4)
+
+    ensure_style(
+        "ReportTitle",
         fontSize=18,
         leading=22,
         spaceAfter=20,
-        alignment=1  # center
-    ))
+        alignment=1
+    )
 
-
-    styles.add(ParagraphStyle(
-        name="Section",
+    ensure_style(
+        "SectionHeader",
         fontSize=14,
         leading=18,
         spaceBefore=16,
         spaceAfter=8,
         fontName="Helvetica-Bold"
-    ))
+    )
 
-    styles.add(ParagraphStyle(
-        name="Body",
+    ensure_style(
+        "BodyText",
         fontSize=10,
         leading=14,
         spaceAfter=6
-    ))
+    )
 
     story = []
 
@@ -232,17 +237,17 @@ def save_formatted_pdf(summary_df, outliers_df, guidance_blocks, out_path):
     # --------------------------------------------------
     # Sanity check
     # --------------------------------------------------
-    story.append(Paragraph("1. Sanity Checks", styles["Section"]))
+    story.append(Paragraph("1. Sanity Checks", styles["SectionHeader"]))
     story.append(Paragraph(
         "✔ Segmentation ratio is uniformly 1.0.<br/>"
         "Token counts are fully controlled as expected.",
-        styles["Body"]
+        styles["BodyText"]
     ))
 
     # --------------------------------------------------
     # MSI summary table
     # --------------------------------------------------
-    story.append(Paragraph("2. Dataset-level MSI Summary", styles["Section"]))
+    story.append(Paragraph("2. Dataset-level MSI Summary", styles["SectionHeader"]))
 
     table_data = [["Dataset", "Mean MSI", "Std", "Min", "Max"]]
     for ds, row in summary_df.iterrows():
@@ -268,7 +273,7 @@ def save_formatted_pdf(summary_df, outliers_df, guidance_blocks, out_path):
     # --------------------------------------------------
     # Outliers
     # --------------------------------------------------
-    story.append(Paragraph("3. High-MSI Outliers", styles["Section"]))
+    story.append(Paragraph("3. High-MSI Outliers", styles["SectionHeader"]))
 
     bullets = []
     for _, row in outliers_df.iterrows():
@@ -276,7 +281,7 @@ def save_formatted_pdf(summary_df, outliers_df, guidance_blocks, out_path):
             ListItem(
                 Paragraph(
                     f"{row['dataset'].upper()}: <b>{row['word']}</b> (MSI = {row['MSI']:.2f})",
-                    styles["Body"]
+                    styles["BodyText"]
                 )
             )
         )
@@ -286,10 +291,10 @@ def save_formatted_pdf(summary_df, outliers_df, guidance_blocks, out_path):
     # --------------------------------------------------
     # Interpretation guidance
     # --------------------------------------------------
-    story.append(Paragraph("4. Interpretation Guidance", styles["Section"]))
+    story.append(Paragraph("4. Interpretation Guidance", styles["SectionHeader"]))
 
     for block in guidance_blocks:
-        story.append(Paragraph(block, styles["Body"]))
+        story.append(Paragraph(block, styles["BodyText"]))
 
     # --------------------------------------------------
     # Footer
@@ -298,7 +303,7 @@ def save_formatted_pdf(summary_df, outliers_df, guidance_blocks, out_path):
     story.append(Paragraph(
         "Large MSI values with segmentation ratio = 1.0 indicate "
         "tokenizer-specific probability effects rather than segmentation artifacts.",
-        styles["Body"]
+        styles["BodyText"]
     ))
 
     doc.build(story)

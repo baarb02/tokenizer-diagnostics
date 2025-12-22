@@ -22,7 +22,8 @@ MODEL_A = "gpt2"
 MODEL_B = "EleutherAI/gpt-neo-125M"
 PROMPT = "Yesterday I"
 DATA_DIR = "../data"
-OUT_DIR = "../results"
+ANALYSIS_TYPE = "benchmark"
+OUT_DIR = os.path.join("../results", ANALYSIS_TYPE)
 
 # ----------------------------
 # Main
