@@ -3,6 +3,8 @@ import matplotlib.pyplot as plt
 from transformers import AutoTokenizer
 from collections import defaultdict
 import os
+import re
+from typing import List, Tuple
 OUT_DIR = "../../results"
 
 # -----------------------------
@@ -13,39 +15,23 @@ TEXT = (
     "while facilitating economic growth, "
     "has simultaneously fomented socioeconomic disparities."
 )
-
 # -----------------------------
-# 2. Reference morphology (manual, conceptual)
+# 2. Reference morphology 
 # character-level spans
 # -----------------------------
-MORPHEMES = [
-    ("The", 0, 3),
-    ("in-", 4, 6),
-    ("exorable", 6, 15),
-    ("march", 16, 21),
-    ("of", 22, 24),
-    ("global", 25, 31),
-    ("-ization", 31, 39),
-    (",", 39, 40),
-    ("while", 41, 46),
-    ("facilitate", 47, 57),
-    ("-ing", 57, 60),
-    ("economic", 61, 69),
-    ("growth", 70, 76),
-    (",", 76, 77),
-    ("has", 78, 81),
-    ("simul-", 82, 88),
-    ("taneous", 88, 96),
-    ("-ly", 96, 98),
-    ("foment", 99, 105),
-    ("-ed", 105, 107),
-    ("socio-", 108, 114),
-    ("economic", 114, 122),
-    ("disparit-", 123, 132),
-    ("-ies", 132, 136),
-    (".", 136, 137),
-]
+def extract_word_spans(text: str) -> List[Tuple[str, int, int]]:
+    """
+    Extract word- and punctuation-level spans from raw text.
 
+    Returns:
+        List of (unit, start_char, end_char)
+    """
+    spans = []
+    for match in re.finditer(r"\w+|[^\w\s]", text):
+        spans.append((match.group(), match.start(), match.end()))
+    return spans
+
+UNITS = extract_word_spans(TEXT)
 # -----------------------------
 # 3. Tokenizers to compare
 # -----------------------------
@@ -74,15 +60,16 @@ def tokenize_with_spans(tokenizer, text):
 char_len = len(TEXT)
 results = {}
 
-def morpheme_fragmentation(morphemes, spans):
+def fragmentation_scores(units, token_spans):
     scores = []
-    for _, m_start, m_end in morphemes:
+    for _, u_start, u_end in units:
         count = 0
-        for t_start, t_end in spans:
-            if t_start < m_end and t_end > m_start:
+        for t_start, t_end in token_spans:
+            if t_start < u_end and t_end > u_start:
                 count += 1
         scores.append(count)
     return scores
+
 
 fragmentation = {}
 
@@ -105,13 +92,12 @@ im = ax.imshow(
     interpolation="nearest"
 )
 
-ax.set_yticks(range(len(fragmentation)))
-ax.set_yticklabels(list(fragmentation.keys()))
-ax.set_xticks(range(len(MORPHEMES)))
-ax.set_xticklabels([m[0] for m in MORPHEMES], rotation=45, ha="right")
 
+unit_labels = [u[0] for u in UNITS]
+ax.set_xticks(range(len(unit_labels)))
+ax.set_xticklabels(unit_labels, rotation=45, ha="right")
+ax.set_xlabel("Reference unit (word / punctuation)")
 ax.set_title("Morphological Fragmentation Across Tokenizers")
-ax.set_xlabel("Morpheme")
 ax.set_ylabel("Tokenizer")
 
 cbar = plt.colorbar(im, ax=ax)
