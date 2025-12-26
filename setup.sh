@@ -1,17 +1,9 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -e
 
-# create virtual environment
-python3 -m venv .venv
+if [ ! -d ".venv" ]; then
+  python3 -m venv .venv
+fi
 
-# activate virtual environment 
-source .venv/bin/activate
-
-echo -e "[INFO:] Installing necessary requirements..."
-
-# install reqs
-python3 -m pip install -r requirements.txt
-
-# deactivate env 
-deactivate
-
-echo -e "[INFO:] Setup complete!"
+.venv/bin/pip install --upgrade pip
+.venv/bin/pip install -r requirements.txt
