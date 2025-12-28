@@ -14,6 +14,7 @@ from tokenizer_benchmark.models import load_causal_model
 from tokenizer_benchmark.datasets import load_datasets
 from tokenizer_benchmark.benchmark import run_benchmark
 from tokenizer_benchmark.metrics import summarize_results
+from pathlib import Path
 
 # ----------------------------
 # Configuration
@@ -21,7 +22,8 @@ from tokenizer_benchmark.metrics import summarize_results
 MODEL_A = "gpt2"
 MODEL_B = "EleutherAI/gpt-neo-125M"
 PROMPT = "Yesterday I"
-DATA_DIR = "../data"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = PROJECT_ROOT / "data"
 ANALYSIS_TYPE = "benchmark"
 OUT_DIR = os.path.join("../results", ANALYSIS_TYPE)
 
@@ -42,7 +44,7 @@ def main():
     results = run_benchmark(
         model_a=model_a,
         model_b=model_b,
-        datasets=datasets,
+        datasets = load_datasets(DATA_DIR),
         prompt=PROMPT
     )
 
