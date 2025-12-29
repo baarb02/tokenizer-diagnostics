@@ -12,6 +12,8 @@ while varying only tokenizer design.
 
 ---
 
+<img width="773" height="311" alt="NLP (1)" src="https://github.com/user-attachments/assets/eec5f438-995c-4b9b-9e7d-4dcd2b6ca719" />
+
 ## Motivation
 
 Tokenization is a critical but often under-analyzed component of NLP systems.
