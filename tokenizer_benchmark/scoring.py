@@ -16,6 +16,8 @@ def causal_logprob(model, prompt, word):
 
 
 def score_word(model, prompt, word):
+    assert isinstance(word, str) and len(word) > 0, "Invalid target string"
+
     total_lp, token_lps = causal_logprob(model, prompt, word)
     tokens = model.tokenize(word)
 
@@ -27,3 +29,4 @@ def score_word(model, prompt, word):
         "lp_per_token": total_lp / len(tokens),
         "lp_per_char": total_lp / len(word),
     }
+

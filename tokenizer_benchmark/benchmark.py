@@ -6,7 +6,7 @@ def run_benchmark(model_a, model_b, datasets, prompt):
     rows = []
 
     for name, df in datasets.items():
-        for word in df["word"]:
+        for word in df["target"]:
             res_a = score_word(model_a, prompt, word)
             res_b = score_word(model_b, prompt, word)
 
