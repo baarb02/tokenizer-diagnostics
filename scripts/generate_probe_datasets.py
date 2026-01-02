@@ -7,7 +7,6 @@ Programmatically generates probe datasets for tokenizer analysis:
 3. Rare word probes sampled from wordfreq
 4. Optional surface-level noise perturbations
 
-Designed for reproducibility and easy adaptation.
 """
 
 import csv

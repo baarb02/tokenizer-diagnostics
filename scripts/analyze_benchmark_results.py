@@ -7,7 +7,6 @@ Interprets tokenizer benchmark results and highlights:
 - potential tokenizer issues
 - outliers requiring inspection
 
-This script is intended as a researcher-facing diagnostic tool.
 """
 
 import pandas as pd
@@ -76,7 +75,7 @@ else:
     log("  → Token length differences may dominate results.")
 
 # --------------------------------------------------
-# 2.5 MSI boxplot
+# 3. MSI boxplot
 # --------------------------------------------------
 plt.figure(figsize=(7, 5))
 sns.boxplot(data=df, x="dataset", y="MSI")
@@ -88,7 +87,7 @@ plt.savefig(os.path.join(OUT_DIR, "msi_boxplot_same_architecture.png"))
 plt.show()
 
 # --------------------------------------------------
-# 3. Dataset-level MSI behavior
+# 4. Dataset-level MSI behavior
 # --------------------------------------------------
 log("\n[2] DATASET-LEVEL MSI SUMMARY")
 
@@ -102,7 +101,7 @@ log(msi_summary)
 msi_summary.to_csv(os.path.join(OUT_DIR, "msi_summary.csv"))
 
 # --------------------------------------------------
-# 4. Identify MSI outliers
+# 5. Identify MSI outliers
 # --------------------------------------------------
 log("\n[3] HIGH-MSI OUTLIERS (Potential Issues)")
 
@@ -121,7 +120,7 @@ log(
 )
 
 # --------------------------------------------------
-# 5. Token length vs MSI
+# 6. Token length vs MSI
 # --------------------------------------------------
 log("\n[4] TOKEN LENGTH vs MSI CHECK")
 
@@ -146,7 +145,7 @@ log(
 )
 
 # --------------------------------------------------
-# 6. Distribution plots
+# 7. Distribution plots
 # --------------------------------------------------
 plt.figure(figsize=(7, 5))
 sns.boxplot(data=df, x="dataset", y="MSI")
@@ -161,7 +160,7 @@ log("\n[5] DISTRIBUTION ANALYSIS")
 log("✔ Generated MSI distribution plot by dataset.")
 
 # --------------------------------------------------
-# 7. Automated interpretation guidance
+# 8. Automated interpretation guidance
 # --------------------------------------------------
 log("\n[6] INTERPRETATION GUIDANCE")
 
@@ -186,7 +185,7 @@ for dataset, sub in df.groupby("dataset"):
         log(f"    {', '.join(high_words[:5])}")
 
 # --------------------------------------------------
-# 8. Final note
+# 9. Final note
 # --------------------------------------------------
 log("\n" + "=" * 60)
 log("ANALYSIS COMPLETE")
@@ -200,7 +199,7 @@ log(
 )
 
 # --------------------------------------------------
-# 9. Save formatted PDF
+# 10. Save formatted PDF
 # --------------------------------------------------
 def save_formatted_pdf(summary_df, outliers_df, guidance_blocks, out_path):
 

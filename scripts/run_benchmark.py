@@ -7,8 +7,9 @@ Runs the core tokenizer benchmark under controlled conditions:
 - same objective
 - different tokenizers
 
-Outputs a CSV summary suitable for analysis and reporting.
+Outputs a CSV summary.
 """
+
 import os
 from tokenizer_benchmark.models import load_causal_model
 from tokenizer_benchmark.datasets import load_datasets
