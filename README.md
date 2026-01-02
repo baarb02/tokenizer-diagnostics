@@ -109,25 +109,25 @@ tokenizer behavior from syntactic or discourse effects.
 
 ### Setup
 
-´´´
+```text
 bash setup.sh
-´´´
+```
 ---
 
 ## Usage
 Run analyses from the scripts/ directory.
 
-´´´
+```text
 python generate_probe_datasets.py
-´´´
+```
 
-´´´
+```text
 python run_benchmark.py
-´´´
+```
 
-´´´
+```text
 python run_contrastive.py
-´´´
+```
 Generated figures and aggregated results are saved automatically.
 
 ---
