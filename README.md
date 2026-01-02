@@ -1,64 +1,148 @@
-# Tokenizer Benchmark Toolkit
+# Tokenizer Diagnostics
 
-This repository implements a **tokenizer benchmarking pipeline** designed to
-measure tokenizer-induced effects under controlled modeling conditions.
+This repository implements a **tokenizer diagnostics toolkit** for analyzing
+tokenizer-induced effects in language models under **controlled and contrastive
+conditions**.
 
-The benchmark isolates tokenizer behavior by comparing models with:
-- identical architecture
-- identical training objective
-- identical evaluation procedure
-
-while varying only tokenizer design.
+Rather than evaluating downstream task performance, the toolkit treats
+tokenization as a **representational mechanism** and provides diagnostics that
+make tokenizer-induced differences in segmentation and probability assignment
+explicit.
 
 ---
 
-<img width="773" height="311" alt="NLP (1)" src="https://github.com/user-attachments/assets/eec5f438-995c-4b9b-9e7d-4dcd2b6ca719" />
+![Tokenizer diagnostics pipeline](https://github.com/user-attachments/assets/eec5f438-995c-4b9b-9e7d-4dcd2b6ca719)
+
+---
 
 ## Motivation
 
-Tokenization is a critical but often under-analyzed component of NLP systems.
-Differences in tokenization can affect:
-- segmentation length
-- probability allocation
-- robustness to noise
-- handling of morphology and rare words
+Tokenization is a foundational component of language modeling, yet it is often
+treated as a neutral preprocessing step. In practice, tokenizers define the
+discrete units over which statistical patterns are learned, shaping how models
+represent morphology, lexical identity, and rare or novel forms.
 
-However, tokenizer effects are frequently confounded with architectural and
-training differences. This toolkit provides a controlled benchmark to separate
-these effects.
+Empirical comparisons of tokenizers are frequently confounded with differences
+in model architecture, training data, or learning objective. As a result, it is
+often unclear whether observed behavioral differences stem from tokenization or
+from broader modeling choices.
+
+This toolkit provides **probability-based diagnostics** that isolate and
+characterize tokenizer-induced effects under controlled conditions, while also
+supporting contrastive analyses across architectures and objectives.
 
 ---
 
-## Core Benchmark
+## What this toolkit does (and does not)
 
-The **core benchmark** compares two **causal language models** with the same
-architecture (e.g., GPT-2 and GPT-Neo) on standardized lexical probes.
+**This toolkit enables:**
+- tokenizer-centric analysis under matched modeling objectives
+- comparison of segmentation behavior and probability allocation
+- diagnostics sensitive to morphology, lexical rarity, and novelty
+- controlled and contrastive model comparisons
 
-### Metrics
+**This toolkit does not:**
+- claim downstream performance improvements
+- provide leaderboard-style evaluation
+- rank tokenizers by “quality”
+
+---
+
+## Analysis Modes
+
+### 1. Controlled benchmark
+Compares **closely matched causal language models** (e.g., GPT-2 and GPT-Neo)
+that share:
+- modeling objective (autoregressive LM)
+- language and scale
+- evaluation procedure
+
+while differing in tokenizer design and vocabulary statistics.
+
+This setup isolates tokenizer-induced effects that persist even when token
+counts are identical.
+
+### 2. Contrastive analysis
+Compares models that differ in:
+- architecture (e.g., decoder-only vs encoder-only)
+- learning objective (causal vs masked LM)
+- tokenizer family (BPE, WordPiece, SentencePiece)
+
+This mode contextualizes controlled results and illustrates how tokenizer
+effects interact with broader modeling choices.
+
+---
+
+## Metrics
+
+The toolkit implements two core diagnostics:
+
 - **Segmentation Ratio**  
-  Ratio of token counts between models.
+  Ratio of token counts assigned to the same input by two tokenizer–model pairs.
 
 - **Morphological Sensitivity Index (MSI)**  
-  Absolute difference in log-probability per token.
+  Absolute difference in normalized log-probability per token for the same input,
+  capturing divergence in probability allocation independent of segmentation
+  length.
 
-All probabilities are computed using the same left-to-right likelihood function.
+All probabilities are computed using model-appropriate likelihood functions.
 
 ---
 
-## Datasets
+## Probe Datasets
 
-Three probe datasets are included:
-- **Morphological forms** (regular inflection)
-- **Nonce words** (productivity)
-- **Rare words** (lexical sparsity)
+Script to create three probe datasets is included:
 
-Each dataset is normalized to a common schema before evaluation.
+- **Morphological forms**  
+  Regularly inflected English verb forms.
 
+- **Nonce words**  
+  Morphologically plausible but artificial forms probing productivity.
+
+- **Rare words**  
+  Low-frequency English words sampling lexical sparsity.
+
+Datasets are intentionally simplified to improve interpretability and isolate
+tokenizer behavior from syntactic or discourse effects.
+
+---
+
+### Setup
+
+´´´
+bash setup.sh
+´´´
 ---
 
 ## Usage
+Run analyses from the scripts/ directory.
 
-Run the benchmark from the `scripts/` directory:
+´´´
+python generate_probe_datasets.py
+´´´
 
-```bash
+´´´
 python run_benchmark.py
+´´´
+
+´´´
+python run_contrastive.py
+´´´
+Generated figures and aggregated results are saved automatically.
+
+---
+
+## Scope and limitations
+
+The toolkit is designed as an exploratory diagnostic instrument, not a
+comprehensive evaluation framework. Current analyses are restricted to English
+and a limited set of pretrained models. Results should be interpreted as
+characterizing representational differences rather than model quality or task
+performance.
+
+---
+
+If you use this toolkit in academic work, please cite the accompanying paper:
+
+Beyond Preprocessing: Diagnosing Tokenizer-Induced Bias in Language Models
+Barbora Ferusová, 2025
